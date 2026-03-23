@@ -32,6 +32,7 @@ RUN apk update && apk upgrade \
     --with github.com/lucaslorentz/caddy-docker-proxy/v2 \
     --with github.com/mholt/caddy-ratelimit \
     --with github.com/ggicci/caddy-jwt \
+    --with github.com/WeidiDeng/caddy-cloudflare-ip \
   && mv caddy /usr/bin/caddy \
   && chmod u+x /usr/bin/caddy \
   # Clean up Go and build tools

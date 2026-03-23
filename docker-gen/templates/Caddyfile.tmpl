@@ -1,3 +1,7 @@
+{{/* Compute global settings from container labels */}}
+{{ $cloudflareEnabled := false }}
+{{ range $ }}{{ if eq (trim (index .Labels "global.cloudflare")) "true" }}{{ $cloudflareEnabled = true }}{{ end }}{{ end }}
+
 {
 	# Global Options
 	auto_https disable_redirects
@@ -6,7 +10,10 @@
 		level ERROR
 	}
   servers {
-		trusted_proxies static 0.0.0.0/0
+		{{ if $cloudflareEnabled }}trusted_proxies cloudflare {
+			interval 12h
+			timeout 15s
+		}{{ else }}trusted_proxies static 0.0.0.0/0{{ end }}
 	}
 	order jwtauth before basicauth
 }
