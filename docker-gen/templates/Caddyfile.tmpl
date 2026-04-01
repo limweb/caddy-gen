@@ -166,6 +166,7 @@
 {{ $authRealm := trim (index $c.Labels "auth.realm") }}
 {{ $authRoles := trim (index $c.Labels "auth.roles") }}
 {{ $authClientid := trim (index $c.Labels "auth.clientid") }}
+{{ $authPublicPaths := trim (index $c.Labels "auth.public_paths") }}
 
 # Map auth.* to virtual.jwt.* if auth labels are present
 {{ if and (eq $jwtIssuer "") (ne $authServer "") }}
@@ -235,6 +236,26 @@
   {{ end }}
 
   {{ if $jwtEnabled }}
+  {{ if ne $authPublicPaths "" }}
+  # 3a. Public Routes (ไม่ต้องผ่าน JWT)
+  @jwt_bypass path {{ $authPublicPaths }}
+  handle @jwt_bypass {
+    reverse_proxy {{ $proxyMatcher }} {
+      lb_policy {{ $proxyLBPolicy }}
+      {{ $proxyDirectives }}
+      {{ if $proxyImport }}import {{ $proxyImport }}{{ end }}
+      {{ range $i, $container := $containers }}
+      {{ range $j, $net := $container.Networks }}
+      {{ $port := or (trim (index $container.Labels "virtual.port")) "80" }}
+      to {{ $net.IP }}:{{ $port }}
+        {{ end }}
+      {{ end }}
+      header_up Host {{ $host }}
+      import proxy_headers
+    }
+    import security_headers_with_cors
+  }
+  {{ end }}
   # 3. Protected Routes (ต้องผ่าน JWT) - หุ้มทุกอย่างที่ต้องป้องกันไว้ในนี้
   handle {
     # --- JWT Auth ---
