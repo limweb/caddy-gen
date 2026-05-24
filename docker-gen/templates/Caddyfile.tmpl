@@ -6,6 +6,11 @@
 	# Global Options
 	auto_https disable_redirects
 	log {
+		output file /data/caddy/caddy.log {
+			roll_size 100mb
+			roll_keep 100
+			roll_keep_for 720h
+		}
 		format json
 		level ERROR
 	}

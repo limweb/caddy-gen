@@ -1,0 +1,1 @@
+docker build -t limweb/caddy-gen-apigateway:latest .

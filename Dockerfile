@@ -1,6 +1,6 @@
 FROM alpine:latest
 
-ARG DOCKER_GEN_VERSION="0.14.0"
+ARG DOCKER_GEN_VERSION="0.16.3"
 ARG FOREGO_VERSION="0.16.1"
 ARG CADDY_VERSION="latest"
 
@@ -41,6 +41,10 @@ RUN apk update && apk upgrade \
 
 EXPOSE 80 443 2015
 VOLUME /etc/caddy
+VOLUME /data/caddy
+
+# Create log directory
+RUN mkdir -p /data/caddy
 
 # Starting app:
 COPY . /code

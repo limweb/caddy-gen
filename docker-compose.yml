@@ -1,43 +1,33 @@
 version: "3.8"
-
 services:
-  api:
-    build:
-      context: ./api
-      dockerfile: Dockerfile
-    container_name: api-service
-    image: caddy-gateway-api:latest
-    labels:
-      - "virtual.host=api.shopsthai.com"
-      - "virtual.port=3000"
-      - "virtual.tls=internal"
-      # - "virtual.tls-email=your@email.com"
-      # JWT Configuration - เพียง 3 ตัวนี้ template จะ map เอง
-      - "auth.validatejwt=true"
-      - "auth.server=sso.shopsthai.com"
-      - "auth.realm=shopthai.app"
-      # Keycloak Client ID (สำหรับ resource_access.{client_id}.roles)
-      # - "auth.clientid=shopsthai-api"  # ไม่ใช้เพราะ token ไม่มี resource_access สำหรับ client นี้
-      # Role check - ถ้า token ไม่มี role ใดๆ ที่ระบุ จะ return 403
-      - "auth.roles=admin"
-      # - "auth.roles=admin" # Role เดียว
-      # - "auth.roles=admin,manager,ops" # 3 roles
-      # Rate Limit
-      - "virtual.ratelimit.zone=api_zone"
-      - "virtual.ratelimit.events=100"
-      - "virtual.ratelimit.window=1m"
-      # Debug Mode - ถ้าต้องการดู log รายละเอียด ให้เปิดบรรทัดนี้
-      - "virtual.debug=true"
-      # CORS - เปิดใช้งาน CORS สำหรับ API
-      - "virtual.cors.enabled=true"
-    env_file:
-      - ./api/.env
+  caddy-gen:
+    container_name: caddy-gen-proxy
+    image: "limweb/caddy-gen-apigateway:latest" # api gateway reverse proxy
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/tmp/docker.sock:ro # needs socket to read events
+      - caddy-info:/data/caddy # log files
+      - caddy-data:/etc/caddy # certificates and config (CADDYPATH)
+      # - ./Caddyfile.bkp:/code/docker-gen/templates/Caddyfile.bkp # optional: mount custom template
+    ports:
+      - "80:80"
+      - "443:443"
+      - "2015"
     environment:
-      - NODE_ENV=production
       - TZ=Asia/Bangkok
-    networks:
-      - caddy-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+volumes: 
+  #ถ้ามีการใช้ docker-compose ซ้ำ volumes ต้องไม่ซ้ำ
+  # โดยเฉพาะ database   เช่น postgresql  vol เป็น sqldata
+  #ถ้าซ้ำจะทำให้ ข้อมูลถูกใช้ทับกันครับ ต้อง เปลียนเป้น sqldata2 เป็นต้น
+  caddy-data:
+  caddy-info:
 
 networks:
-  caddy-network:
+  default:
     external: true
+    name: proxy-network
